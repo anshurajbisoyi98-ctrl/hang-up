@@ -29,7 +29,7 @@ export function Debrief({ scenario: s, call, next, onRetry }: {
 
   return (
     <main className="debrief">
-      <header>
+      <header className={`band ${call.outcome === 'lost' ? 'lost' : call.outcome === 'safe' ? 'safe' : 'real'}`}>
         <h1 ref={heading} tabIndex={-1}>{title}</h1>
         <p>{sub}</p>
       </header>

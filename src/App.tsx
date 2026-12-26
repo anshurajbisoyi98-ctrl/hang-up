@@ -9,6 +9,9 @@ import { Help } from './Help'
 import { initialLang, LangContext, saveLang, ui, useText, type Lang } from './i18n'
 import { scenarios } from './scenarios'
 import { Now } from './Now'
+import { swapScreen } from './motion'
+import { Handset, Phone } from './Phone'
+import { Story } from './Story'
 import { Share } from './Share'
 import { parseResults } from './storage'
 import { TACTICS } from './tactics'
@@ -57,12 +60,13 @@ function Screens({ onLang }: { onLang: (l: Lang) => void }) {
   const [results, setResults] = useState(load)
 
   useEffect(() => {
-    const go = () => {
-      setScenario(fromHash())
-      setShown(() => pageOf())
-      setEnded(null)
-      scrollTo(0, 0)
-    }
+    const go = () =>
+      swapScreen(() => {
+        setScenario(fromHash())
+        setShown(() => pageOf())
+        setEnded(null)
+        scrollTo(0, 0)
+      })
     addEventListener('hashchange', go)
     return () => removeEventListener('hashchange', go)
   }, [])
@@ -75,8 +79,10 @@ function Screens({ onLang }: { onLang: (l: Lang) => void }) {
     } catch {
       /* Private mode: progress simply lasts for this visit. */
     }
-    setEnded(c)
-    scrollTo(0, 0)
+    swapScreen(() => {
+      setEnded(c)
+      scrollTo(0, 0)
+    })
   }
 
   if (scenario && ended) {
@@ -115,13 +121,16 @@ function Home({ results, onClear, onLang }: { results: Record<string, Result>; o
   const weak = weakSpot(results)
   return (
     <main className="home">
-      <header className="intro">
+      <header className="hero">
+        <div className="intro">
         <button className="text lang" lang={lang === 'en' ? 'hi' : 'en'} onClick={() => onLang(lang === 'en' ? 'hi' : 'en')}>
           {lang === 'en' ? 'हिंदी में देखें' : 'Switch to English'}
         </button>
         <h1>{u.h1}</h1>
         <p>{u.intro}</p>
-        {next && <a className="button answer" href={`#/${next.id}`}>{done ? u.startNext : u.startFirst}</a>}
+        {next && <a className="button answer" href={`#/${next.id}`}><Handset />{done ? u.startNext : u.startFirst}</a>}
+        </div>
+        <Phone mood="idle" screen={next ? u.lcdWaiting.replace('{n}', String(scenarios.length - done)) : u.lcdNone} />
       </header>
 
       <nav className="urgent" aria-labelledby="urgent">
@@ -134,8 +143,13 @@ function Home({ results, onClear, onLang }: { results: Record<string, Result>; o
         ))}
       </nav>
 
-      <section aria-labelledby="recents">
+      {/* First visit: the idea, then the calls. After that the calls come first. */}
+      {!done && <Story />}
+
+      <section className="calls" aria-labelledby="recents">
         <h2 id="recents">{u.recents}</h2>
+        <p>{u.recentsP}</p>
+        <div className="days">
         {DAYS.map((day) => (
           <div key={day} className="day">
             <h3>{t(day)}</h3>
@@ -161,6 +175,7 @@ function Home({ results, onClear, onLang }: { results: Record<string, Result>; o
             </ul>
           </div>
         ))}
+        </div>
       </section>
 
       {done >= ENOUGH && (
@@ -177,6 +192,8 @@ function Home({ results, onClear, onLang }: { results: Record<string, Result>; o
           <button className="text" onClick={onClear}>{u.clear}</button>
         </section>
       )}
+
+      {done > 0 && <Story />}
 
       <Share />
 

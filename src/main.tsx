@@ -1,3 +1,5 @@
+import '@fontsource-variable/anek-devanagari/standard.css'
+import '@fontsource-variable/anek-latin/standard.css'
 import '@fontsource-variable/atkinson-hyperlegible-next'
 import '@fontsource-variable/noto-sans-devanagari'
 import { StrictMode } from 'react'

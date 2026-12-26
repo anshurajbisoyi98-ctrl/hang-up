@@ -31,7 +31,7 @@ export function Help() {
           <li><strong>{u.s1}</strong><span>{u.s1p}</span></li>
           <li>
             <strong>{u.s3}</strong><span>{u.s3p}</span>
-            <a className="button hangup" href="tel:1930">{u.call1930}</a>
+            <a className="button answer" href="tel:1930">{u.call1930}</a>
           </li>
           <li><strong>{u.s2}</strong><span>{u.s2p}</span></li>
           <li><strong>{u.s4}</strong><span>{u.s4p} <a href="https://cybercrime.gov.in">cybercrime.gov.in</a></span></li>

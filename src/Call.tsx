@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { begin, choose, finish, hangUp, hear, nodeOf, type CallState } from './engine'
 import { translate, useText } from './i18n'
+import { calm } from './motion'
+import { Handset, Phone } from './Phone'
 import type { Choice, Scenario } from './types'
 import { deliver, stopSpeaking, useVoice } from './voice'
 
@@ -11,6 +13,8 @@ export function Call({ scenario: s, onEnd }: { scenario: Scenario; onEnd: (c: Ca
   const chat = s.channel === 'chat'
   const voice = useVoice(lang)
   const [answered, setAnswered] = useState(chat)
+  const [lifting, setLifting] = useState(false)
+  const [down, setDown] = useState(false)
   const [call, setCall] = useState(begin)
   const [talking, setTalking] = useState(true)
   const [aloud, setAloud] = useState(true)
@@ -21,7 +25,7 @@ export function Call({ scenario: s, onEnd }: { scenario: Scenario; onEnd: (c: Ca
 
   // Play the current node, then nudge once if the person hesitates.
   useEffect(() => {
-    if (!answered) return
+    if (!answered || down) return
     const stop = new AbortController()
     let idle = 0
     const node = s.nodes[call.nodeId]
@@ -49,13 +53,25 @@ export function Call({ scenario: s, onEnd }: { scenario: Scenario; onEnd: (c: Ca
       clearTimeout(idle)
       stop.abort()
     }
-  }, [answered, call.nodeId, chat, lang, s])
+  }, [answered, down, call.nodeId, chat, lang, s])
+
+  // The handset takes a moment to leave the hook, and a moment to land on it.
+  useEffect(() => {
+    if (!lifting) return
+    const timer = setTimeout(() => setAnswered(true), calm() ? 0 : 420)
+    return () => clearTimeout(timer)
+  }, [lifting])
+  useEffect(() => {
+    if (!down) return
+    const timer = setTimeout(() => latest.current.onEnd(hangUp(s, latest.current.call)), calm() ? 0 : 1000)
+    return () => clearTimeout(timer)
+  }, [down, s])
 
   useEffect(() => {
-    if (!answered || chat) return
+    if (!answered || down || chat) return
     const t = setInterval(() => setSeconds((n) => n + 1), 1000)
     return () => clearInterval(t)
-  }, [answered, chat])
+  }, [answered, down, chat])
 
   useEffect(() => {
     if (!answered) return
@@ -71,10 +87,21 @@ export function Call({ scenario: s, onEnd }: { scenario: Scenario; onEnd: (c: Ca
           <h1>{t(s.caller)}</h1>
           <p>{t(s.detail)}</p>
         </div>
+        <Phone mood={lifting ? 'lifted' : 'ringing'} screen={t(s.caller)} />
         <div className="ring-actions">
           <a className="button decline" href="#/">{u.notNow}</a>
-          <button className="button answer" onClick={() => setAnswered(true)} autoFocus>{u.answer}</button>
+          <button className="button answer" onClick={() => setLifting(true)} autoFocus><Handset />{u.answer}</button>
         </div>
+      </main>
+    )
+
+  if (down)
+    return (
+      <main className="call ringing hung">
+        <div className="caller" role="status">
+          <h1>{u.youHung}</h1>
+        </div>
+        <Phone mood="down" screen={u.lcdEnded} />
       </main>
     )
 
@@ -130,10 +157,11 @@ export function Call({ scenario: s, onEnd }: { scenario: Scenario; onEnd: (c: Ca
           className="button hangup"
           onClick={() => {
             stopSpeaking()
-            onEnd(hangUp(s, call))
+            if (chat) onEnd(hangUp(s, call))
+            else setDown(true)
           }}
         >
-          {chat ? u.leave : u.hangUp}
+          {!chat && <Handset down />}{chat ? u.leave : u.hangUp}
         </button>
       </div>
     </main>

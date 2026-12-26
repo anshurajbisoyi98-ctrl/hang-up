@@ -10,7 +10,7 @@ export function Page({ title, lead, children }: { title: string; lead: string; c
   }, [])
   return (
     <main className="debrief page">
-      <header>
+      <header className="band">
         <a className="text" href="#/">{u.back}</a>
         <h1 ref={heading} tabIndex={-1}>{title}</h1>
         <p>{lead}</p>
